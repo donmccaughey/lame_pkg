@@ -40,7 +40,7 @@ release : $(TMP)/released.stamp.txt
 
 
 .PHONY : lame
-lame : $(TMP)/lame-installed.stamp.txt
+lame : $(TMP)/lame.pkg
 
 
 ##### compilation flags ##########
@@ -76,4 +76,36 @@ $(TMP)/lame/build/config.status : \
 
 $(TMP)/lame/build \
 $(TMP)/lame/install :
+	mkdir -p $@
+
+
+##### pkg ##########
+
+$(TMP)/lame.pkg : $(TMP)/lame/install/usr/local/bin/uninstall-lame
+	pkgbuild \
+		--root $(TMP)/lame/install \
+		--identifier cc.donm.pkg.lame \
+		--ownership recommended \
+		--version $(version) \
+		$@
+
+$(TMP)/lame/install/etc/paths.d/lame.path : lame.path | $$(dir $$@)
+	cp $< $@
+
+$(TMP)/lame/install/usr/local/bin/uninstall-lame : \
+		uninstall-lame \
+		$(TMP)/lame/install/etc/paths.d/lame.path \
+		$(TMP)/lame/install/usr/local/bin/lame \
+		$(TMP)/lame/install/usr/local/include/lame/lame.h \
+		$(TMP)/lame/install/usr/local/lib/libmp3lame.a \
+		$(TMP)/lame/install/usr/local/lib/libmp3lame.dylib \
+		$(TMP)/lame/install/usr/local/share/man/man1/lame.1 \
+		| $$(dir $$@)
+	cp uninstall-lame $@
+	cd $(TMP)/lame/install && find . -type f \! -name .DS_Store | sort >> $@
+	sed -e 's/^\./rm -f /g' -i '' $@
+	chmod a+x $@
+
+$(TMP) \
+$(TMP)/lame/install/etc/paths.d :
 	mkdir -p $@
